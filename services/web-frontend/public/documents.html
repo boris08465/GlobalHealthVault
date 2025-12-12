@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Документы — GlobalHealthVault</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Документы</h1>
+    <nav>
+      <a href="/index.html">Главная</a>
+      <a href="/register.html">Регистрация</a>
+      <a href="/login.html">Вход</a>
+      <a href="/upload.html">Загрузка</a>
+      <a href="/decision.html">Проверка решения</a>
+      <a href="/profile.html">Личный кабинет</a>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <button id="btnLoad" data-label="Обновить">Обновить</button>
+      <div class="list" id="list"></div>
+      <div class="log" id="log"></div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    const listEl = document.getElementById('list');
+    const btn = document.getElementById('btnLoad');
+    const auth = requireAuth('/login.html');
+
+    async function loadDocs() {
+      setLoading(btn, true);
+      try {
+        const api = await getApiBase();
+        const data = await fetchWithTimeout(`${api}/documents`);
+        const filtered = auth ? data.filter(d => d.user_id === auth.user_id) : data;
+        listEl.innerHTML = '';
+        filtered.forEach(doc => {
+          const div = document.createElement('div');
+          div.className = 'card';
+          div.innerHTML = `
+            <div><strong>${doc.name}</strong> (${doc.type})</div>
+            <div class="muted">Зона: ${doc.storage_zone || '—'} | Решение: ${doc.decision}</div>
+            <div class="muted">Создано: ${doc.created_at}</div>
+          `;
+          listEl.appendChild(div);
+        });
+        show('log', filtered.length ? 'Загружено ' + filtered.length + ' записей' : 'Нет документов');
+      } catch (e) {
+        show('log', { error: e.message });
+      } finally {
+        setLoading(btn, false);
+      }
+    }
+
+    btn.addEventListener('click', loadDocs);
+    loadDocs();
+  </script>
+</body>
+</html>

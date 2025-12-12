@@ -1,0 +1,14 @@
+apiVersion: jaegertracing.io/v1
+kind: Jaeger
+metadata:
+  name: ghv-jaeger
+spec:
+  strategy: allInOne
+  allInOne:
+    image: jaegertracing/all-in-one:1.57
+    options:
+      log-level: info
+  ingress:
+    enabled: false
+  storage:
+    type: memory

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Загрузка документа — GlobalHealthVault</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Загрузка документа</h1>
+    <nav>
+      <a href="/index.html">Главная</a>
+      <a href="/register.html">Регистрация</a>
+      <a href="/login.html">Вход</a>
+      <a href="/documents.html">Документы</a>
+      <a href="/decision.html">Проверка решения</a>
+      <a href="/profile.html">Личный кабинет</a>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <label>Название файла</label>
+      <input id="docName" placeholder="blood-test.pdf" value="blood-test.pdf">
+      <label>Тип</label>
+      <select id="docType">
+        <option value="pdf">PDF</option>
+        <option value="jpg">JPG</option>
+        <option value="txt">Text</option>
+      </select>
+      <label>Страна пользователя</label>
+      <select id="userCountry">
+        <option value="EU">EU</option>
+        <option value="US">US</option>
+        <option value="RU">RU</option>
+      </select>
+      <label>Предпочтительная зона хранения</label>
+      <select id="targetZone">
+        <option value="">Auto</option>
+        <option value="eu">EU</option>
+        <option value="us">US</option>
+        <option value="ru">RU</option>
+      </select>
+      <button id="btnUpload" class="secondary" data-label="Загрузить">Загрузить</button>
+      <div class="log" id="log"></div>
+      <div class="muted" id="userInfo"></div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    const auth = requireAuth('/login.html');
+    if (auth) {
+      document.getElementById('userInfo').textContent = `Пользователь: ${auth.email || auth.user_id}`;
+    }
+
+    document.getElementById('btnUpload').addEventListener('click', async () => {
+      const btn = document.getElementById('btnUpload');
+      setLoading(btn, true);
+      try {
+        const api = await getApiBase();
+        const payload = {
+          name: document.getElementById('docName').value,
+          type: document.getElementById('docType').value,
+          user_country: document.getElementById('userCountry').value,
+          target_zone: document.getElementById('targetZone').value || undefined,
+          size: 1234,
+          user_id: auth?.user_id || 'demo-user'
+        };
+        const data = await fetchWithTimeout(`${api}/documents`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        show('log', data);
+      } catch (e) {
+        show('log', { error: e.message });
+      } finally {
+        setLoading(btn, false);
+      }
+    });
+  </script>
+</body>
+</html>

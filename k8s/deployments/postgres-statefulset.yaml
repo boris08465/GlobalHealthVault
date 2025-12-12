@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ghv-postgres
+  labels:
+    app: ghv-postgres
+spec:
+  ports:
+    - port: 5432
+      name: postgres
+  clusterIP: None
+  selector:
+    app: ghv-postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ghv-postgres
+spec:
+  serviceName: ghv-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ghv-postgres
+  template:
+    metadata:
+      labels:
+        app: ghv-postgres
+    spec:
+      serviceAccountName: db-sa
+      containers:
+        - name: postgres
+          image: postgres:15-alpine
+          ports:
+            - containerPort: 5432
+              name: postgres
+          env:
+            - name: POSTGRES_USER
+              value: "ghv"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ghv-secrets
+                  key: DB_PASSWORD
+            - name: POSTGRES_DB
+              value: "ghv"
+          volumeMounts:
+            - mountPath: /var/lib/postgresql/data
+              name: data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi

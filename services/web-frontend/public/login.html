@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вход — GlobalHealthVault</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Вход</h1>
+    <nav>
+      <a href="/index.html">Главная</a>
+      <a href="/register.html">Регистрация</a>
+      <a href="/upload.html">Загрузка</a>
+      <a href="/documents.html">Документы</a>
+      <a href="/decision.html">Проверка решения</a>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <label>Email</label>
+      <input id="email" type="email" placeholder="user@example.com" value="user@example.com">
+      <label>Пароль</label>
+      <input id="password" type="password" placeholder="min 6 символов" value="pass1234">
+      <button id="btnLogin" data-label="Войти">Войти</button>
+      <div class="log" id="log"></div>
+      <div class="muted" id="tip"></div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    document.getElementById('btnLogin').addEventListener('click', async () => {
+      const btn = document.getElementById('btnLogin');
+      setLoading(btn, true);
+      try {
+        const api = await getApiBase();
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const data = await fetchWithTimeout(`${api}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        show('log', data);
+        saveAuth({ ...data, email });
+        document.getElementById('tip').textContent = 'Вход успешен. Перенаправляем на загрузку...';
+        setTimeout(() => { window.location.href = '/upload.html'; }, 800);
+      } catch (e) {
+        show('log', { error: e.message });
+      } finally {
+        setLoading(btn, false);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: storage-eu
+  labels:
+    app: storage-eu
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: storage-eu
+  template:
+    metadata:
+      labels:
+        app: storage-eu
+    spec:
+      serviceAccountName: storage-eu-sa
+      containers:
+        - name: storage-eu
+          image: ghv/storage-eu:dev
+          ports:
+            - containerPort: 8090
+          envFrom:
+            - configMapRef:
+                name: ghv-app-config
+            - secretRef:
+                name: ghv-secrets
+          env:
+            - name: S3_BUCKET
+              value: "ghv-eu"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8090
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: storage-eu
+spec:
+  selector:
+    app: storage-eu
+  ports:
+    - port: 8090
+      targetPort: 8090
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: storage-ru
+  labels:
+    app: storage-ru
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: storage-ru
+  template:
+    metadata:
+      labels:
+        app: storage-ru
+    spec:
+      serviceAccountName: storage-ru-sa
+      containers:
+        - name: storage-ru
+          image: ghv/storage-ru:dev
+          ports:
+            - containerPort: 8091
+          envFrom:
+            - configMapRef:
+                name: ghv-app-config
+            - secretRef:
+                name: ghv-secrets
+          env:
+            - name: S3_BUCKET
+              value: "ghv-ru"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8091
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: storage-ru
+spec:
+  selector:
+    app: storage-ru
+  ports:
+    - port: 8091
+      targetPort: 8091
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: storage-us
+  labels:
+    app: storage-us
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: storage-us
+  template:
+    metadata:
+      labels:
+        app: storage-us
+    spec:
+      serviceAccountName: storage-us-sa
+      containers:
+        - name: storage-us
+          image: ghv/storage-us:dev
+          ports:
+            - containerPort: 8092
+          envFrom:
+            - configMapRef:
+                name: ghv-app-config
+            - secretRef:
+                name: ghv-secrets
+          env:
+            - name: S3_BUCKET
+              value: "ghv-us"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8092
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: storage-us
+spec:
+  selector:
+    app: storage-us
+  ports:
+    - port: 8092
+      targetPort: 8092
+      protocol: TCP

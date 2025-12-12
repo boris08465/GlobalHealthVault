@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ghv-app-config
+data:
+  DEFAULT_REDIRECT_ZONE: "eu"
+  DECISION_CACHE_TTL: "30s"
+  RATE_LIMIT: "100"
+  MAX_BODY_SIZE_MB: "25"
+  MAX_FILE_SIZE_MB: "20"
+  POLICY_URL: "http://policy-service:8082"
+  PROFILE_URL: "http://user-profile-service:8081"
+  AUDIT_URL: "http://audit-service:8085"
+  ORCHESTRATOR_URL: "http://security-orchestrator:8084"
+  TRACE_SAMPLING_RATE: "0.2"

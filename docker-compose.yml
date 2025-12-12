@@ -1,0 +1,160 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: ghv-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: changeme
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api-gateway:
+    build: ./services/api-gateway
+    depends_on:
+      - auth-service
+      - user-profile-service
+      - policy-service
+      - document-service
+      - security-orchestrator
+      - audit-service
+    environment:
+      PORT: 80
+      TARGET_AUTH: http://auth-service:8089
+      TARGET_PROFILE: http://user-profile-service:8081
+      TARGET_POLICY: http://policy-service:8082
+      TARGET_DOCUMENT: http://document-service:8083
+      TARGET_ORCHESTRATOR: http://security-orchestrator:8084
+      TARGET_AUDIT: http://audit-service:8085
+      ALLOWED_ORIGINS: "*"
+    ports:
+      - "8090:80"
+
+  auth-service:
+    build: ./services/auth-service
+    depends_on:
+      - postgres
+    environment:
+      PORT: 8089
+      DB_URL: postgresql://auth:changeme@postgres:5432/auth
+    ports:
+      - "8089:8089"
+
+  user-profile-service:
+    build: ./services/user-profile-service
+    depends_on:
+      - postgres
+    environment:
+      PORT: 8081
+      DB_URL: postgresql://profile:changeme@postgres:5432/profile
+
+  policy-service:
+    build: ./services/policy-service
+    depends_on:
+      - postgres
+    environment:
+      PORT: 8082
+      DB_URL: postgresql://policy:changeme@postgres:5432/policy
+
+  document-service:
+    build: ./services/document-service
+    depends_on:
+      - postgres
+    environment:
+      PORT: 8083
+      DB_URL: postgresql://document:changeme@postgres:5432/document
+      ORCHESTRATOR_URL: http://security-orchestrator:8084
+
+  security-orchestrator:
+    build: ./services/security-orchestrator
+    depends_on:
+      - policy-service
+      - user-profile-service
+      - audit-service
+    environment:
+      PORT: 8084
+      POLICY_URL: http://policy-service:8082
+      PROFILE_URL: http://user-profile-service:8081
+      AUDIT_URL: http://audit-service:8085
+      DEFAULT_REDIRECT_ZONE: eu
+
+  audit-service:
+    build: ./services/audit-service
+    depends_on:
+      - postgres
+    environment:
+      PORT: 8085
+      DB_URL: postgresql://audit:changeme@postgres:5432/audit
+
+  storage-eu:
+    build: ./services/storage-eu
+    environment:
+      PORT: 8090
+      REGION: eu
+    ports:
+      - "8093:8090"
+
+  storage-ru:
+    build: ./services/storage-ru
+    environment:
+      PORT: 8091
+      REGION: ru
+    ports:
+      - "8091:8091"
+
+  storage-us:
+    build: ./services/storage-us
+    environment:
+      PORT: 8092
+      REGION: us
+    ports:
+      - "8092:8092"
+
+  web-frontend:
+    build: ./services/web-frontend
+    depends_on:
+      - api-gateway
+    environment:
+      PORT: 3000
+      API_BASE_URL: http://api-gateway
+    ports:
+      - "3000:3000"
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: monitoring-prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+    ports:
+      - "9090:9090"
+    depends_on:
+      - api-gateway
+      - auth-service
+      - user-profile-service
+      - policy-service
+      - document-service
+      - security-orchestrator
+      - audit-service
+
+  grafana:
+    image: grafana/grafana:11.0.0
+    container_name: ghv-grafana
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
+      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards
+    ports:
+      - "3001:3000"

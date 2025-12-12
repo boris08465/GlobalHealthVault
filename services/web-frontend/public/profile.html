@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Личный кабинет — GlobalHealthVault</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Личный кабинет</h1>
+    <nav>
+      <a href="/index.html">Главная</a>
+      <a href="/upload.html">Загрузка</a>
+      <a href="/documents.html">Документы</a>
+      <a href="/decision.html">Проверка решения</a>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <h2>Профиль</h2>
+      <div id="userInfo" class="muted"></div>
+      <label>Имя</label>
+      <input id="name" placeholder="Иван Иванов">
+      <label>Телефон</label>
+      <input id="phone" placeholder="+7 900 123-45-67">
+      <label>Страна (ISO)</label>
+      <input id="country" placeholder="EU">
+      <label>Разрешённые зоны хранения (через запятую)</label>
+      <input id="zones" placeholder="eu,us">
+      <button id="btnSave" data-label="Сохранить профиль">Сохранить профиль</button>
+      <div class="log" id="profileLog"></div>
+    </section>
+    <section>
+      <h2>Мои документы</h2>
+      <button id="btnReload" data-label="Обновить">Обновить</button>
+      <div class="list" id="docs"></div>
+      <div class="log" id="docsLog"></div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    const auth = requireAuth('/login.html');
+    const userInfo = document.getElementById('userInfo');
+    if (auth) {
+      userInfo.textContent = `Пользователь: ${auth.email} (id ${auth.user_id})`;
+    }
+
+    async function loadProfile() {
+      try {
+        const api = await getApiBase();
+        const data = await fetchWithTimeout(`${api}/profiles/${auth.user_id}`);
+        document.getElementById('name').value = data.name || '';
+        document.getElementById('phone').value = data.phone || '';
+        document.getElementById('country').value = data.country_code || '';
+        document.getElementById('zones').value = (data.allowed_storage_zones || []).join(',');
+      } catch (e) {
+        show('profileLog', { error: e.message });
+      }
+    }
+
+    async function saveProfile() {
+      const btn = document.getElementById('btnSave');
+      setLoading(btn, true);
+      try {
+        const api = await getApiBase();
+        const body = {
+          name: document.getElementById('name').value,
+          phone: document.getElementById('phone').value,
+          country_code: document.getElementById('country').value || 'EU',
+          allowed_storage_zones: document.getElementById('zones').value.split(',').map(s => s.trim()).filter(Boolean),
+        };
+        const data = await fetchWithTimeout(`${api}/profiles/${auth.user_id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        show('profileLog', data);
+      } catch (e) {
+        show('profileLog', { error: e.message });
+      } finally {
+        setLoading(btn, false);
+      }
+    }
+
+    async function loadDocs() {
+      const btn = document.getElementById('btnReload');
+      setLoading(btn, true);
+      try {
+        const api = await getApiBase();
+        const data = await fetchWithTimeout(`${api}/documents`);
+        const filtered = data.filter(d => d.user_id === auth.user_id);
+        const listEl = document.getElementById('docs');
+        listEl.innerHTML = '';
+        filtered.forEach(doc => {
+          const div = document.createElement('div');
+          div.className = 'card';
+          div.innerHTML = `<div><strong>${doc.name}</strong> (${doc.type})</div>
+            <div class="muted">Зона: ${doc.storage_zone || '—'} | Решение: ${doc.decision}</div>
+            <div class="muted">Создано: ${doc.created_at}</div>`;
+          listEl.appendChild(div);
+        });
+        show('docsLog', filtered.length ? `Найдено ${filtered.length}` : 'Нет документов');
+      } catch (e) {
+        show('docsLog', { error: e.message });
+      } finally {
+        setLoading(btn, false);
+      }
+    }
+
+    document.getElementById('btnSave').addEventListener('click', saveProfile);
+    document.getElementById('btnReload').addEventListener('click', loadDocs);
+
+    loadProfile();
+    loadDocs();
+  </script>
+</body>
+</html>

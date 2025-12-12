@@ -1,0 +1,114 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": "-- Grafana --",
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "graphTooltip": 0,
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Uptime gateway",
+      "datasource": "Prometheus",
+      "targets": [
+        { "expr": "up{job=\"api-gateway\"}", "refId": "A" }
+      ],
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 }
+    },
+    {
+      "type": "stat",
+      "title": "Uptime auth",
+      "datasource": "Prometheus",
+      "targets": [
+        { "expr": "up{job=\"auth-service\"}", "refId": "A" }
+      ],
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 }
+    },
+    {
+      "type": "stat",
+      "title": "Uptime orchestrator",
+      "datasource": "Prometheus",
+      "targets": [
+        { "expr": "up{job=\"security-orchestrator\"}", "refId": "A" }
+      ],
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 }
+    },
+    {
+      "type": "graph",
+      "title": "HTTP duration p95",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le,job))",
+          "refId": "A",
+          "legendFormat": "{{job}}"
+        }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 }
+    },
+    {
+      "type": "graph",
+      "title": "HTTP rate",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(rate(http_request_duration_seconds_count[5m])) by (job)",
+          "refId": "A",
+          "legendFormat": "{{job}}"
+        }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 }
+    },
+    {
+      "type": "graph",
+      "title": "Security decisions rate",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "rate(security_decisions_allow_total[5m])",
+          "refId": "A",
+          "legendFormat": "allow"
+        },
+        {
+          "expr": "rate(security_decisions_deny_total[5m])",
+          "refId": "B",
+          "legendFormat": "deny"
+        },
+        {
+          "expr": "rate(security_decisions_redirect_total[5m])",
+          "refId": "C",
+          "legendFormat": "redirect"
+        }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 }
+    },
+    {
+      "type": "graph",
+      "title": "Policy violations",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "rate(policy_violation_total[5m])",
+          "refId": "A",
+          "legendFormat": "violations"
+        }
+      ],
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 28 }
+    }
+  ],
+  "schemaVersion": 37,
+  "style": "dark",
+  "tags": ["ghv"],
+  "time": { "from": "now-15m", "to": "now" },
+  "title": "GHV Overview",
+  "version": 1
+}

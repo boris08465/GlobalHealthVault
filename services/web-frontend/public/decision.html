@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Проверка решения — GlobalHealthVault</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Проверка решения</h1>
+    <nav>
+      <a href="/index.html">Главная</a>
+      <a href="/register.html">Регистрация</a>
+      <a href="/login.html">Вход</a>
+      <a href="/upload.html">Загрузка</a>
+      <a href="/documents.html">Документы</a>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <label>Страна пользователя</label>
+      <select id="userCountry">
+        <option value="EU">EU</option>
+        <option value="US">US</option>
+        <option value="RU">RU</option>
+      </select>
+      <label>Целевая зона</label>
+      <select id="targetZone">
+        <option value="eu">EU</option>
+        <option value="us">US</option>
+        <option value="ru">RU</option>
+      </select>
+      <button id="btnDecision" data-label="Проверить">Проверить</button>
+      <div class="log" id="log"></div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    document.getElementById('btnDecision').addEventListener('click', async () => {
+      const btn = document.getElementById('btnDecision');
+      setLoading(btn, true);
+      try {
+        const api = await getApiBase();
+        const payload = {
+          user_country: document.getElementById('userCountry').value,
+          target_zone: document.getElementById('targetZone').value,
+          doc_type: 'pdf',
+          sensitivity: 'high'
+        };
+        const data = await fetchWithTimeout(`${api}/decision`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        show('log', data);
+      } catch (e) {
+        show('log', { error: e.message });
+      } finally {
+        setLoading(btn, false);
+      }
+    });
+  </script>
+</body>
+</html>
