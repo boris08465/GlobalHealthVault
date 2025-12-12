@@ -9,7 +9,7 @@ GlobalHealthVault — безопасная платформа для хране�
 - Jurisdiction Enforcement Pattern через `Security-Orchestrator`: определяет юрисдикцию пользователя и целевого хранилища, запрашивает правила у `Policy-Service`, выдаёт решение allow/deny/redirect и пишет аудит.
 - Разделение хранения по регионам (`storage-eu`, `storage-ru`, `storage-us`) и управления документами (`document-service` не хранит файлы, только метаданные и маршрутизацию).
 - Полное журналирование в `audit-service`; доступ ко всем API только по JWT (`auth-service`).
-- Обязательный мониторинг (Prometheus/Grafana) и трейсинг (Jaeger).
+- Обязательный мониторинг (Prometheus/Grafana).
 
 ## Быстрый старт (контуры)
 1) Собрать образы: `docker build -t ghv/<service>:dev services/<service>`.  
@@ -18,11 +18,6 @@ GlobalHealthVault — безопасная платформа для хране�
 
 ## Тестирование
 - Для ключевых сервисов целимся в покрытие ≥80%. В `docs/test-cases.md` перечислены сценарии allow/deny, проверки политик, интеграции Document->Storage, Security-Orchestrator и аудита. Для языка реализации предполагается юнит + контрактные тесты (например, Jest + Pact для Node/TypeScript или PyTest + schemathesis для Python — выбирается на этапе реализации).
-
-## Следующие шаги
-- Заполнить бизнес-логику сервисов согласно интерфейсам в README каждого сервиса.
-- Подключить CI для сборки образов, прогона тестов и проверки политики IaC (kube-linter, kube-score).
-- Настроить секреты/токены в vault/SealedSecrets перед деплоем в продуктив.
 
 ## Быстрый запуск локально (docker-compose)
 1) Собрать и поднять: `docker-compose up --build` (поднимет Postgres, все сервисы и фронт `http://localhost:3000`, API-Gateway `http://localhost:8090`).  
